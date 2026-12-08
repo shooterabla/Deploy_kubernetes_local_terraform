@@ -1,5 +1,14 @@
-# Local .terraform directories
-**/.terraform/*
+# Local Terraform directories and state files
+.terraform/
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
 
 # .tfstate files (contain private keys and IP details)
 *.tfstate
@@ -17,3 +26,6 @@ crash.*.log
 kubeconfig
 *.yaml
 !templates/*.tftpl
+
+# macOS system files
+.DS_Store
