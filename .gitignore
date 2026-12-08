@@ -1,0 +1,19 @@
+# Local .terraform directories
+**/.terraform/*
+
+# .tfstate files (contain private keys and IP details)
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Exclude sensitive variable overrides
+*.tfvars
+*.tfvars.json
+
+# Generated cluster credentials & rendered cloud-init files
+kubeconfig
+*.yaml
+!templates/*.tftpl
