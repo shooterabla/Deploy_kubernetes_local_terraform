@@ -1,11 +1,19 @@
-output "control_plane_ip" {
-  description = "IPv4 address of the Kubernetes control plane VM"
-  value       = multipass_instance.control_plane.ipv4
+output "load_balancer_ip" {
+  description = "Private IPv4 address of the HAProxy load balancer"
+  value       = multipass_instance.lb.ipv4[0]
+}
+
+output "control_plane_ips" {
+  description = "Private IPv4 addresses of the Kubernetes control plane nodes"
+  value       = { for name, cp in multipass_instance.control_plane : name => cp.ipv4[0] }
 }
 
 output "worker_ips" {
-  description = "IPv4 addresses of the Kubernetes worker VMs"
-  value = {
-    for worker in multipass_instance.workers : worker.name => worker.ipv4
-  }
+  description = "Private IPv4 addresses of the Kubernetes worker nodes"
+  value       = { for name, w in multipass_instance.worker : name => w.ipv4[0] }
+}
+
+output "kubeconfig_command" {
+  description = "Run this command to use kubectl with your new cluster"
+  value       = "export KUBECONFIG=${abspath(path.module)}/kubeconfig && kubectl get nodes -o wide"
 }

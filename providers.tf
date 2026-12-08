@@ -11,7 +11,7 @@ terraform {
 
 
 provider "multipass" {
-  multipass_path  = "/usr/bin/multipass" # optional
-  command_timeout = 180                  # optional, seconds
-  default_image   = "24.04"                # optional
+  multipass_path  = var.multipass_path # optional
+  command_timeout = 600                # optional, seconds
+  default_image   = "24.04"            # optional
 }
