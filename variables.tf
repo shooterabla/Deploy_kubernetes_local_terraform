@@ -8,7 +8,7 @@ variable "multipass_path" {
 variable "k8s_version" {
   description = "Kubernetes minor version to install"
   type        = string
-  default     = "1.32"
+  default     = "v1.37"
 }
 
 variable "control_plane_count" {

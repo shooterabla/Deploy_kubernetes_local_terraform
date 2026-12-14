@@ -56,8 +56,9 @@ resource "null_resource" "configure_lb" {
   ]
 
   triggers = {
-    cp_ips = join(",", [for cp in values(multipass_instance.control_plane) : cp.ipv4[0]])
+    cp_ips = join(",", [for cp in values(multipass_instance.control_plane) : try(cp.ipv4[0], "")])
   }
+
 
   provisioner "local-exec" {
     command = <<-EOT
@@ -81,7 +82,7 @@ frontend k8s-api
 backend k8s-masters
     balance roundrobin
     option tcp-check
-${join("\n", [for name, cp in multipass_instance.control_plane : "    server ${name} ${cp.ipv4[0]}:6443 check"])}
+${join("\n", [for name, cp in multipass_instance.control_plane : "    server ${name} ${try(cp.ipv4[0], "")}:6443 check"])}
 EOF'
       ${local.mp_cmd} exec ${multipass_instance.lb.name} -- sudo systemctl restart haproxy
     EOT
@@ -97,13 +98,16 @@ resource "null_resource" "init_primary_cp" {
       ${local.mp_cmd} exec ${multipass_instance.control_plane[local.primary_cp].name} -- sudo kubeadm init \
         --control-plane-endpoint="${multipass_instance.lb.ipv4[0]}:6443" \
         --upload-certs \
-        --pod-network-cidr="192.168.0.0/16"
+        --pod-network-cidr="10.244.0.0/16"
 
       ${local.mp_cmd} exec ${multipass_instance.control_plane[local.primary_cp].name} -- bash -c '
         mkdir -p $HOME/.kube
         sudo cp /etc/kubernetes/admin.conf $HOME/.kube/config
         sudo chown $(id -u):$(id -g) $HOME/.kube/config
-        kubectl apply -f https://githubusercontent.com
+        curl -sL https://raw.githubusercontent.com/projectcalico/calico/v3.29.1/manifests/calico.yaml | \
+          sed -e "s|# - name: CALICO_IPV4POOL_CIDR|- name: CALICO_IPV4POOL_CIDR|" \
+              -e "s|#   value: \"192.168.0.0/16\"|  value: \"10.244.0.0/16\"|" | \
+          kubectl apply -f -
       '
     EOT
   }
@@ -140,6 +144,6 @@ resource "null_resource" "join_workers" {
 resource "multipass_file_download" "kubeconfig" {
   depends_on  = [null_resource.init_primary_cp]
   instance    = multipass_instance.control_plane[local.primary_cp].name
-  source_path = "/home/ubuntu/.kube/config"
+  source      = "/home/ubuntu/.kube/config"
   destination = "${path.module}/kubeconfig"
 }
